@@ -1,65 +1,75 @@
-def show_welcome():
-    print("=== Помощник для подготовки к зачёту ===")
-    print("Вводи темы по одной. Когда закончишь, оставь строку пустой.")
-    print("Потом отметь, какие темы уже выучены.\n")
+import os
 
-def get_topics():
-    topics = []
-    while True:
-        topic = input("Назови тему (или просто Enter, чтобы закончить): ").strip()
-        if not topic:
-            break
-        if topic not in topics:
-            topics.append(topic)
-        else:
-            print("Такая тема уже есть в списке.")
-    return topics
+FILE = "todo.txt"
 
-def mark_learned(topics):
-    learned = []
-    print("\nВот все темы:")
-    for i, t in enumerate(topics, 1):
-        print(f"{i}. {t}")
-    print("\nВводи номера выученных тем по одному (Enter — закончить):")
-    while True:
-        num_str = input("> ").strip()
-        if not num_str:
-            break
-        try:
-            num = int(num_str)
-            if 1 <= num <= len(topics):
-                topic = topics[num - 1]
-                if topic not in learned:
-                    learned.append(topic)
-                else:
-                    print("Эта тема уже отмечена как выученная.")
-            else:
-                print("Такого номера нет в списке.")
-        except ValueError:
-            print("Введи число, пожалуйста.")
-    return learned
+def load():
+    tasks = []
+    if os.path.exists(FILE):
+        with open(FILE, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.rstrip("\n")
+                if "|" in line:
+                    done, text = line.split("|", 1)
+                    tasks.append({"done": done == "1", "text": text})
+    return tasks
 
-def show_summary(topics, learned):
-    remaining = [t for t in topics if t not in learned]
-    print("\n--- Итоги ---")
-    print(f"Всего тем: {len(topics)}")
-    print(f"Выучено: {len(learned)}")
-    print(f"Осталось выучить: {len(remaining)}")
-    if remaining:
-        print("\nТемы, которые ещё нужно выучить:")
-        for t in remaining:
-            print("-", t)
-    else:
-        print("\n🎉 Отлично! Все темы выучены!")
+def save(tasks):
+    with open(FILE, "w", encoding="utf-8") as f:
+        for t in tasks:
+            f.write(("1" if t["done"] else "0") + "|" + t["text"] + "\n")
+
+def show(tasks):
+    if not tasks:
+        print("Список пуст.")
+        return
+    print("\n--- Мои дела ---")
+    for i, t in enumerate(tasks, 1):
+        mark = "[x]" if t["done"] else "[ ]"
+        print(f"{i}. {mark} {t['text']}")
 
 def main():
-    show_welcome()
-    topics = get_topics()
-    if not topics:
-        print("Ты не добавила ни одной темы. Запусти программу ещё раз и введи темы.")
-        return
-    learned = mark_learned(topics)
-    show_summary(topics, learned)
+    tasks = load()
+    while True:
+        print("\n1. Показать  2. Добавить  3. Готово  4. Удалить  5. Выход")
+        choice = input("Выбор: ").strip()
+
+        if choice == "1":
+            show(tasks)
+
+        elif choice == "2":
+            text = input("Что сделать? ").strip()
+            if text:
+                tasks.append({"done": False, "text": text})
+                save(tasks)
+                print("Добавлено!")
+            else:
+                print("Пусто — не добавлено.")
+
+        elif choice == "3":
+            show(tasks)
+            try:
+                n = int(input("Номер готового: ")) - 1
+                tasks[n]["done"] = True
+                save(tasks)
+                print("Отмечено!")
+            except (ValueError, IndexError):
+                print("Нет такого номера.")
+
+        elif choice == "4":
+            show(tasks)
+            try:
+                n = int(input("Номер для удаления: ")) - 1
+                tasks.pop(n)
+                save(tasks)
+                print("Удалено!")
+            except (ValueError, IndexError):
+                print("Нет такого номера.")
+
+        elif choice == "5":
+            print("Пока!")
+            break
+        else:
+            print("Введи 1–5.")
 
 if __name__ == "__main__":
     main()
